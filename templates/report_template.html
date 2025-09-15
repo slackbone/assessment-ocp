@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ data.metadata.title }}</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 10px;
+        }
+        h2 {
+            color: #34495e;
+            margin-top: 30px;
+        }
+        h3 {
+            color: #7f8c8d;
+        }
+        .summary-box {
+            background: #ecf0f1;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .score {
+            font-size: 2em;
+            font-weight: bold;
+            color: #27ae60;
+        }
+        .risk-high { color: #e74c3c; }
+        .risk-medium { color: #f39c12; }
+        .risk-low { color: #27ae60; }
+        .recommendation {
+            background: #f8f9fa;
+            border-left: 4px solid #3498db;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        .priority-high { border-left-color: #e74c3c; }
+        .priority-medium { border-left-color: #f39c12; }
+        .priority-low { border-left-color: #27ae60; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+        .metadata {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .chart-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .metric-card {
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 10px 0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .metric-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #3498db;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background-color: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background-color: #3498db;
+            transition: width 0.3s ease;
+        }
+        .progress-fill.good { background-color: #27ae60; }
+        .progress-fill.warning { background-color: #f39c12; }
+        .progress-fill.danger { background-color: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>{{ data.metadata.title }}</h1>
+        
+        <div class="metadata">
+            <p><strong>Empresa:</strong> {{ data.metadata.company }}</p>
+            <p><strong>Data da Avaliação:</strong> {{ data.metadata.assessment_date }}</p>
+            <p><strong>URL do Cluster:</strong> {{ data.metadata.cluster_url }}</p>
+            <p><strong>Gerado em:</strong> {{ data.metadata.generated_at }}</p>
+        </div>
+        
+        <h2>Resumo Executivo</h2>
+        <div class="summary-box">
+            <p><strong>Pontuação Geral:</strong> <span class="score">{{ "%.1f"|format(data.executive_summary.overall_score) }}/100</span></p>
+            <p><strong>Nível de Risco:</strong> <span class="risk-{{ data.executive_summary.risk_level.lower() }}">{{ data.executive_summary.risk_level }}</span></p>
+            <p><strong>Problemas de Alta Prioridade:</strong> {{ data.executive_summary.high_priority_recommendations }}</p>
+            <p><strong>Problemas de Média Prioridade:</strong> {{ data.executive_summary.medium_priority_recommendations }}</p>
+            <p><strong>Problemas de Baixa Prioridade:</strong> {{ data.executive_summary.low_priority_recommendations }}</p>
+        </div>
+        
+        <h3>Principais Descobertas</h3>
+        <ul>
+        {% for finding in data.executive_summary.key_findings %}
+            <li>{{ finding }}</li>
+        {% endfor %}
+        </ul>
+        
+        <h2>Avaliação de Risco</h2>
+            <p><strong>Nível Geral de Risco:</strong> <span class="risk-{{ data.risk_assessment.overall_risk_level.lower() }}">{{ data.risk_assessment.overall_risk_level }}</span></p>
+        
+        <table>
+            <tr>
+                <th>Categoria</th>
+                <th>Nível de Risco</th>
+                <th>Problemas</th>
+            </tr>
+            {% for category, details in data.risk_assessment.risk_categories.items() %}
+            <tr>
+                <td>{{ category.title() }}</td>
+                <td><span class="risk-{{ details.level.lower() }}">{{ details.level }}</span></td>
+                <td>{{ details.issues }}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        
+        <h2>Análise Detalhada</h2>
+        
+        {% if 'architecture' in data.analysis_results %}
+        <h3>Análise de Arquitetura</h3>
+        <div class="chart-container">
+            {% set arch_results = data.analysis_results.architecture %}
+            {% set cluster_overview = arch_results.get('cluster_overview', {}) %}
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ cluster_overview.get('total_nodes', 0) }}</div>
+                <div>Total de Nós</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ cluster_overview.get('master_nodes', 0) }}</div>
+                <div>Nós Master</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ cluster_overview.get('worker_nodes', 0) }}</div>
+                <div>Nós Worker</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ cluster_overview.get('total_namespaces', 0) }}</div>
+                <div>Total de Namespaces</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ cluster_overview.get('total_pods', 0) }}</div>
+                <div>Total de Pods</div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if 'security' in data.analysis_results %}
+        <h3>Análise de Segurança</h3>
+        <div class="chart-container">
+            {% set sec_results = data.analysis_results.security %}
+            {% set compliance = sec_results.get('compliance_checks', {}) %}
+            {% set vuln_analysis = sec_results.get('vulnerability_assessment', {}) %}
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ "%.1f"|format(compliance.get('overall_compliance_score', 0)) }}%</div>
+                <div>Compliance Score</div>
+                <div class="progress-bar">
+                    <div class="progress-fill {% if compliance.get('overall_compliance_score', 0) >= 80 %}good{% elif compliance.get('overall_compliance_score', 0) >= 60 %}warning{% else %}danger{% endif %}" 
+                         style="width: {{ compliance.get('overall_compliance_score', 0) }}%"></div>
+                </div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ len(vuln_analysis.get('high_risk_issues', [])) }}</div>
+                <div>High Risk Issues</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ len(vuln_analysis.get('medium_risk_issues', [])) }}</div>
+                <div>Medium Risk Issues</div>
+            </div>
+            
+            <div class="metric-card">
+                <div class="metric-value">{{ vuln_analysis.get('total_vulnerabilities', 0) }}</div>
+                <div>Total Vulnerabilities</div>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if 'best_practices' in data.analysis_results %}
+        <h3>Best Practices Analysis</h3>
+        <div class="chart-container">
+            {% set bp_results = data.analysis_results.best_practices %}
+            
+            {% for key, value in bp_results.items() %}
+            {% if value is mapping and 'score' in value %}
+            <div class="metric-card">
+                <div class="metric-value">{{ "%.1f"|format(value.score) }}%</div>
+                <div>{{ key.replace('_', ' ').title() }} Score</div>
+                <div class="progress-bar">
+                    <div class="progress-fill {% if value.score >= 80 %}good{% elif value.score >= 60 %}warning{% else %}danger{% endif %}" 
+                         style="width: {{ value.score }}%"></div>
+                </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+        <h2>Top Recommendations</h2>
+        {% for rec in data.recommendations[:10] %}
+        <div class="recommendation priority-{{ rec.priority.lower() }}">
+            <h3>{{ rec.title }}</h3>
+            <p><strong>Category:</strong> {{ rec.category }} | <strong>Priority:</strong> {{ rec.priority }} | <strong>Impact:</strong> {{ rec.impact }}</p>
+            <p>{{ rec.description }}</p>
+        </div>
+        {% endfor %}
+        
+        <h2>Compliance Summary</h2>
+        <p><strong>Overall Compliance Score:</strong> {{ "%.1f"|format(data.compliance_summary.overall_compliance_score) }}%</p>
+        
+        {% for framework, details in data.compliance_summary.compliance_frameworks.items() %}
+        <h3>{{ framework }}</h3>
+        <div class="metric-card">
+            <div class="metric-value">{{ "%.1f"|format(details.score) }}%</div>
+            <div>Score</div>
+            <div class="progress-bar">
+                <div class="progress-fill {% if details.score >= 80 %}good{% elif details.score >= 60 %}warning{% else %}danger{% endif %}" 
+                     style="width: {{ details.score }}%"></div>
+            </div>
+        </div>
+        <p><strong>Passed Checks:</strong> {{ details.passed_checks }}/{{ details.total_checks }}</p>
+        {% if details.failed_checks %}
+        <p><strong>Failed Checks:</strong> {{ details.failed_checks|join(', ') }}</p>
+        {% endif %}
+        {% endfor %}
+        
+        <hr>
+        <p><em>Report generated by OpenShift Assessment Tool v{{ data.metadata.version }}</em></p>
+    </div>
+</body>
+</html>
